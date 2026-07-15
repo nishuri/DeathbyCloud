@@ -1,0 +1,113 @@
+# Terraform State Backup Runbook
+
+## 1. Purpose
+
+This runbook explains how Terraform remote state is protected using **AWS Backup**. It covers the backup components, backup workflow, and restore process to ensure Terraform state can be recovered if it is accidentally deleted or corrupted.
+
+---
+
+# 2. AWS Backup Overview
+
+AWS Backup is a fully managed service that automates backup and recovery for AWS resources.
+
+For this implementation, AWS Backup is used to protect the **S3 bucket that stores Terraform remote state files**.
+
+---
+
+# 3. AWS Backup Components
+
+## 3.1 Backup Vault
+
+A **Backup Vault** is the secure storage location where AWS Backup stores recovery points.
+
+All backups created by the backup plan are stored in the configured vault.
+
+---
+
+## 3.2 Backup Plan
+
+A **Backup Plan** defines how backups are created.
+
+It specifies:
+
+* Backup schedule
+* Backup retention period
+* Target Backup Vault
+* Backup window
+
+A single backup plan can contain one or more backup rules.
+
+---
+
+## 3.3 Backup Rule
+
+A **Backup Rule** defines when backups are taken and how long they are retained.
+
+Typical configuration includes:
+
+* Backup schedule (Cron expression)
+* Backup window
+* Retention period
+* Target Backup Vault
+
+---
+
+## 3.4 Resource Assignment
+
+A backup plan does not protect any resources until they are assigned.
+
+Resources can be assigned using:
+
+* Resource ARN
+* Resource Type
+* Resource Tags
+
+In this implementation, the **Terraform state S3 bucket** is assigned to the backup plan.
+
+---
+
+# 4. Backup Workflow
+
+When the scheduled backup time is reached:
+
+1. AWS Backup identifies all resources assigned to the backup plan.
+2. A backup job is initiated.
+3. A recovery point is created for the S3 bucket.
+4. The recovery point is stored in the configured Backup Vault.
+5. The backup is retained based on the configured retention policy.
+
+# 5. Recovery Points
+
+A **Recovery Point** represents a point-in-time backup of the protected S3 bucket.
+
+Each successful backup job creates a new recovery point, which can be used to restore the Terraform state if required.
+
+---
+
+# 6. Restoring the Terraform State
+
+To restore a previous version of the Terraform state:
+
+1. Navigate to **AWS Backup**.
+2. Select **Backup Vaults**.
+3. Open the configured Backup Vault.
+4. Select the required **Recovery Point**.
+5. Click **Restore**.
+6. Restore the backup to the desired S3 location.
+7. Validate the restored Terraform state before using it for infrastructure operations.
+
+> **Note:** Always verify the restored state file before running any Terraform commands such as `terraform plan` or `terraform apply`.
+
+---
+
+# 7. Best Practices
+
+* Schedule backups during periods of low infrastructure activity.
+* Configure an appropriate retention period based on business requirements.
+* Regularly verify that backup jobs complete successfully.
+* Periodically test the restore process to ensure backups are usable.
+* Restrict access to Backup Vaults using IAM least-privilege permissions.
+
+---
+
+This version is much more focused on your use case. It explains only what your team needs to understand for **Terraform state backups**, without introducing AWS services or concepts that aren't relevant to this implementation.
